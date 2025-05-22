@@ -4,3 +4,7 @@ __pycache__/
 *.pyo
 .env
 uv.lock
+.DS_Store
+
+# Stray agent output when the crew is started from inside src/
+src/engineering_team/sandbox/

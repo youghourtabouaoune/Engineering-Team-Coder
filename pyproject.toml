@@ -5,7 +5,8 @@ description = "engineering_team using crewAI"
 authors = [{ name = "Your Name", email = "you@example.com" }]
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "crewai[tools]==1.14.4"
+    "crewai[tools]==1.14.4",
+    "gradio>=5.0.0",
 ]
 
 [project.scripts]
@@ -15,6 +16,7 @@ train = "engineering_team.main:train"
 replay = "engineering_team.main:replay"
 test = "engineering_team.main:test"
 run_with_trigger = "engineering_team.main:run_with_trigger"
+gradio_app = "engineering_team.gradio_app:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -22,8 +24,3 @@ build-backend = "hatchling.build"
 
 [tool.crewai]
 type = "crew"
-
-[tool.uv.workspace]
-members = [
-    "sandbox",
-]
