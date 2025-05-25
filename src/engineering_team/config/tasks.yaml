@@ -9,7 +9,12 @@ design_task:
     The frontend_engineer should make a gradio app.
     The test_engineer should write unit tests for the backend module.
     All engineers will be working in the same sandbox directory. There is no directory structure, all files are in the same directory.
-    Everything runs in a uv project with gradio installed.
+    Everything runs in a uv project with gradio installed. Only the Python standard library and gradio are available:
+    the test_engineer must use the stdlib `unittest` module (pytest is NOT installed).
+    IMPORTANT about Gradio API guidance: only state Gradio API details you have verified with your Context7 tools.
+    If Context7 is unavailable, do NOT guess launch() arguments or component parameters from memory; instead tell the
+    frontend_engineer to keep `demo.launch()` with no arguments and to verify any unsure API in the sandbox
+    with `inspect.signature(...)`.
   expected_output: >
     A detailed design to achieve the requirements, identifying code structure, and assignments to the engineers.
   agent: engineering_lead
@@ -32,10 +37,17 @@ frontend_task:
     Assume there is only 1 user, and have the UI be professional, polished, clean.
     Then write a separate validation script (e.g. _validate.py) that imports app.py and confirms the Blocks object constructs without error, and run it via your sandbox tools.
     IMPORTANT: the validation script must NOT call `.launch()` — that would block until timeout. Just import and instantiate.
+    End app.py with `if __name__ == "__main__": demo.launch()` and NO arguments to launch()
+    (the server address and port are configured by the environment).
+    Your memory of the Gradio API may be outdated. If you are unsure whether a parameter or component exists,
+    check the installed version in the sandbox first, e.g. print(inspect.signature(gr.Textbox.__init__)).
+    Finally, call "Check App Launches". It really runs app.py the way the user will. If it reports LAUNCH FAILED,
+    fix app.py and call it again. You are not done until it reports LAUNCH OK.
     Here are the requirements: {requirements}
   expected_output: >
     A gradio UI in module app.py written to the sandbox that demonstrates the functionality.
     The file should be ready so that it can be run as-is, in the same sandbox directory as the backend code.
+    "Check App Launches" must have reported LAUNCH OK for the final version of app.py.
     IMPORTANT: Use your sandbox tools to write and check the code.
   agent: frontend_engineer
   context:
@@ -59,3 +71,39 @@ test_task:
     - code_task
     - design_task
   output_file: sandbox/test_summary.md
+
+qa_task:
+  description: >
+    Do an end-to-end acceptance check of the system against the original requirements.
+    Here are the requirements: {requirements}
+
+    Follow these steps in order:
+    1. Use "List Sandbox Files" and "Read Sandbox File" to read the backend module(s) and app.py.
+    2. Call "Create Checklist" ONCE with one verifiable item per requirement
+       (e.g. "Withdrawing more than the balance is refused"). Include the error/edge-case rules, not only the happy path.
+       The FIRST item must always be "The app starts with `python app.py` and serves its page";
+       verify it with "Check App Launches" (fix app.py if it fails, then check again).
+    3. Write an acceptance test script named _acceptance.py with "Write Sandbox File".
+       Where possible, call the same functions that app.py's buttons call, so you test the app the way a user would.
+       Use the stdlib `unittest` module, one test per checklist item. Do NOT call .launch().
+    4. Run it with "Run Sandbox Python File". If a test fails because of a small, clear bug in the code,
+       fix the code (without breaking app.py or the existing unit tests) and run the tests again.
+       Re-run the existing unit test file too, to confirm nothing broke.
+    5. For every checklist item, call "Mark Checklist Item Passed" (with evidence) or
+       "Mark Checklist Item Failed" (with what is still wrong). Every item must end up passed or failed.
+    6. Your final answer is the QA report itself. Do not write a separate report file.
+  expected_output: >
+    A markdown QA report with these sections:
+    ## Verdict — "✅ Ready" or "⚠️ Needs work", with one sentence why.
+    ## Requirements checklist — every item with ✅ or ❌ and a short note of the evidence.
+    ## Bugs found and fixed — file, what was wrong, what you changed (or "None").
+    ## Still broken — anything not fixed (or "Nothing").
+    ## Test runs — the final results of "Check App Launches", _acceptance.py and the unit tests.
+    The verdict can only be "✅ Ready" if Check App Launches reported LAUNCH OK.
+  agent: qa_engineer
+  context:
+    - design_task
+    - code_task
+    - frontend_task
+    - test_task
+  output_file: sandbox/qa_report.md
